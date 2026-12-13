@@ -92,6 +92,7 @@ Direct configuration via YAML is also available. For details see below.
 | hide_below        | number          | _Optional_   | Hide row when absolute power is below this threshold in watts | Disabled                               |
 | hide_below_signed | boolean         | _Optional_   | Compare signed power instead of absolute power                | false                                  |
 | animation         | AnimationConfig | _Optional_   | Overwrite for the global animation                            |                                        |
+| tap_action        | TapAction       | _Optional_   | Row action on click/tap or Enter/Space                        | No action                              |
 
 Set `pinned: true` on a row (or enable **Pin row above sorted entities** in its
 visual editor) to keep solar or summary rows at the top. Multiple pinned rows
@@ -107,6 +108,25 @@ Set `hide_below_signed: true` to compare signed power instead (negative export
 readings will then fall below a nonnegative threshold). Missing/unavailable
 readings remain visible. Invalid or negative thresholds disable filtering.
 Configure these options in the row's visual editor or YAML; no templates are required.
+
+#### TapAction
+
+Set `action` to `more-info`, `navigate`, or `none`. More-info targets the row's
+power sensor unless `entity` is specified; a missing target disables the action.
+Navigation requires `navigation_path`. Actions are dispatched through Home
+Assistant's native action handler. Existing rows remain noninteractive by default.
+Configure this in the row editor's **Tap action** section or YAML:
+
+```yaml
+entities:
+  - power: sensor.home_power
+    tap_action:
+      action: more-info
+  - power: sensor.solar_power
+    tap_action:
+      action: navigate
+      navigation_path: /lovelace/solar
+```
 
 #### AnimationConfig
 

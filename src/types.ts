@@ -21,6 +21,7 @@ export interface EnergyOverviewEntity {
   hide_below?: number;
   hide_below_signed?: boolean;
   animation?: EnergyOverviewAnimation;
+  tap_action?: { action: 'none' | 'more-info' | 'navigate'; entity?: string; navigation_path?: string };
 }
 
 export interface EnergyOverviewEntityState {
