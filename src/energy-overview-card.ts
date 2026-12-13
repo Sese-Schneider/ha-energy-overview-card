@@ -1,21 +1,46 @@
 import { css, html, svg, LitElement, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
-import type { HomeAssistant } from './ha-types';
+import type { ColorHelpers, HomeAssistant } from './ha-types';
 import { version, repository } from '../package.json';
 import type { EnergyOverviewConfig, EnergyOverviewEntityState, EnergyOverviewEntityUI } from './types';
 import { animationFor, powerFactorDisplay, powerInWatts, readMeasurement } from './helper/measurement';
 import { rowVisible } from './helper/visibility';
 import { fireEvent } from './helper/util';
+import { lineColor, loadColorHelpers, VENDORED_COLOR_HELPERS } from './helper/color';
 import { CARD_EDITOR_NAME, CARD_NAME, NAME, ICON_LEADING_DEFAULT, ICON_TRAILING_DEFAULT } from './const';
 
 @customElement(CARD_NAME)
 export class EnergyOverviewCard extends LitElement {
   @property({ attribute: false }) public hass?: HomeAssistant;
   @state() private _config?: EnergyOverviewConfig;
+  @state() private _colorHelpers: ColorHelpers = VENDORED_COLOR_HELPERS;
+  private _colorLoader?: Window['loadCardHelpers'];
+
+  public connectedCallback(): void {
+    super.connectedCallback();
+    // Reconnecting permits retry after a transient loading failure.
+    this._colorLoader = undefined;
+    this._colorHelpers = VENDORED_COLOR_HELPERS;
+    this.requestUpdate();
+  }
+
+  private _syncColorLoader(): void {
+    const candidate = window.loadCardHelpers;
+    const loader = typeof candidate === 'function' ? candidate : undefined;
+    if (loader === this._colorLoader) return;
+    this._colorLoader = loader;
+    this._colorHelpers = VENDORED_COLOR_HELPERS;
+    if (!loader) return;
+    void loadColorHelpers(loader).then((helpers) => {
+      if (this._colorLoader === loader && window.loadCardHelpers === loader) this._colorHelpers = helpers;
+    });
+  }
+
   private _motionSnapshots: Array<{ node: Element; animation: Animation; progress: number; duration: number; direction: PlaybackDirection; paused: boolean }> = [];
 
   protected willUpdate(): void {
+    this._syncColorLoader();
     this._motionSnapshots = [];
     for (const node of this.renderRoot.querySelectorAll('.flow-dot')) {
       const animation = node.getAnimations()[0];
@@ -149,7 +174,7 @@ export class EnergyOverviewCard extends LitElement {
     const pf = entity.power_factor;
     const pfUnit = pf?.value === undefined ? '' : '%';
     const className = `entity entity-${entity.key}`;
-    const colorStyle = `--energy-line-color: ${entity.color || 'var(--energy-grid-consumption-color, var(--primary-color, #03a9f4))'};`;
+    const colorStyle = `--energy-line-color: ${lineColor(entity.power, entity, this._colorHelpers)};`;
     const actionConfig = this._actionConfig(entity.key);
     return html`
       <div class=${className} style=${colorStyle} role=${actionConfig ? 'button' : nothing}

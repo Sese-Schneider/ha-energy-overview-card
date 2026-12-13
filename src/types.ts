@@ -20,6 +20,7 @@ export interface EnergyOverviewEntity {
   color?: string;
   hide_below?: number;
   hide_below_signed?: boolean;
+  color_thresholds?: Array<{ value: number; color: string }>;
   animation?: EnergyOverviewAnimation;
   tap_action?: { action: 'none' | 'more-info' | 'navigate'; entity?: string; navigation_path?: string };
 }
